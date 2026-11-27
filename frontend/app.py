@@ -55,7 +55,6 @@ if not st.session_state.token:
     if saved_token:
         st.session_state.token = saved_token
 
-
 # --------------------------------------------------
 # API REQUEST HELPER
 # --------------------------------------------------
@@ -86,7 +85,6 @@ def api_request(method, endpoint, **kwargs):
             st.session_state.user = None
             st.session_state.news = None
             local_storage.deleteItem(TOKEN_STORAGE_KEY)
-
             st.error(
                 "Session expired. Please login again."
             )
@@ -231,7 +229,6 @@ def logout_user():
         st.session_state.user = None
         st.session_state.news = None
         local_storage.deleteItem(TOKEN_STORAGE_KEY)
-
     st.rerun()
 
 
