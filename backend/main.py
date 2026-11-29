@@ -1,3 +1,4 @@
+
 import os
 import re
 import html
@@ -12,11 +13,15 @@ import feedparser
 import trafilatura
 from googlenewsdecoder import gnewsdecoder
 
-from fastapi import FastAPI, HTTPException, Depends, Header
+from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+
 from pydantic import BaseModel, EmailStr
 from pymongo import MongoClient, ASCENDING
 from pymongo.errors import DuplicateKeyError
+from bson import ObjectId
+
 from dotenv import load_dotenv
 from pwdlib import PasswordHash
 from groq import Groq
@@ -96,6 +101,16 @@ app.add_middleware(
 
 
 # --------------------------------------------------
+# AUTHENTICATION SCHEME
+# --------------------------------------------------
+
+# Enables the Authorize button in Swagger UI.
+# auto_error=False allows us to return our own 401 errors.
+
+security = HTTPBearer(auto_error=False)
+
+
+# --------------------------------------------------
 # AVAILABLE DOMAINS
 # --------------------------------------------------
 
@@ -172,21 +187,23 @@ def create_access_token(user_id: str):
     return token
 
 
-def get_current_user(authorization: str = Header(None)):
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(security)
+):
 
-    if not authorization:
+    if credentials is None:
         raise HTTPException(
             status_code=401,
             detail="Authorization token missing"
         )
 
-    if not authorization.startswith("Bearer "):
+    if credentials.scheme.lower() != "bearer":
         raise HTTPException(
             status_code=401,
-            detail="Invalid authorization header"
+            detail="Invalid authorization scheme"
         )
 
-    token = authorization.split(" ", 1)[1]
+    token = credentials.credentials
 
     try:
 
@@ -211,8 +228,14 @@ def get_current_user(authorization: str = Header(None)):
                 detail="Token has been logged out"
             )
 
+        if not ObjectId.is_valid(user_id):
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid user ID"
+            )
+
         user = users_collection.find_one(
-            {"_id": __import__("bson").ObjectId(user_id)}
+            {"_id": ObjectId(user_id)}
         )
 
         if not user:
@@ -238,7 +261,9 @@ def get_current_user(authorization: str = Header(None)):
     except HTTPException:
         raise
 
-    except Exception:
+    except Exception as e:
+        print(f"Authentication error: {e}")
+
         raise HTTPException(
             status_code=401,
             detail="Authentication failed"
@@ -400,8 +425,6 @@ def summarize_article(article: dict):
 
     title = clean_text(article.get("title", ""))
 
-    # Prefer extracted article text.
-    # Fall back to RSS description if extraction fails.
     content = (
         clean_text(article.get("content", ""))
         or clean_text(article.get("description", ""))
@@ -498,7 +521,6 @@ Article text:
                 "Open the source to read the full story."
             )
 
-        # Allow a longer fallback summary.
         if len(fallback) > 450:
             fallback = (
                 fallback[:447].rsplit(" ", 1)[0] + "..."
@@ -634,11 +656,12 @@ def login(data: LoginRequest):
 
 @app.post("/auth/logout")
 def logout(
-    authorization: str = Header(None),
+    credentials: HTTPAuthorizationCredentials | None = Depends(security),
     user: dict = Depends(get_current_user)
 ):
 
-    token = authorization.split(" ", 1)[1]
+    # get_current_user has already validated the credentials.
+    token = credentials.credentials
 
     payload = jwt.decode(
         token,
