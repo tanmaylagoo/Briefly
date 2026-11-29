@@ -4,7 +4,6 @@ Briefly is a personalized news aggregator. Create an account, choose the news to
 
 ## Live demo
 
-- **Frontend:** [https://briefly-hhc9fpk6bzfg6mzkjvhcmr.streamlit.app/](https://briefly-hhc9fpk6bzfg6mzkjvhcmr.streamlit.app/)
 - **Backend API:** [https://briefly-s3el.onrender.com/](https://briefly-s3el.onrender.com/)
 
 The backend also provides interactive API documentation at `/docs` and a health endpoint at `/health`.
@@ -19,7 +18,7 @@ The backend also provides interactive API documentation at `/docs` and a health 
 
 ## Tech stack
 
-- **Frontend:** Streamlit
+- **Frontend:** Streamlit app (`frontend/app.py`) and a static HTML/CSS/JavaScript version for Vercel
 - **Backend:** FastAPI
 - **Database:** MongoDB
 - **News and summaries:** Google News RSS, Trafilatura, and Groq
@@ -60,7 +59,17 @@ The API will be available at `http://127.0.0.1:8000`; its docs are at `http://12
 
 ### 2. Start the frontend
 
-Open a second PowerShell window from the project root:
+The frontend is plain static HTML, CSS, and JavaScript. Set `window.BRIEFLY_API_URL` in `frontend/config.js` to `http://127.0.0.1:8000`, then serve the `frontend` folder with any local static server. For example, if Node.js is installed:
+
+```powershell
+npx serve frontend
+```
+
+Open the local URL printed by the server. The API must allow requests from that origin; for local development, the current FastAPI CORS configuration allows all origins.
+
+### Optional: run the Streamlit frontend
+
+The original Streamlit app is still available in `frontend/app.py` and remains unchanged. In a second PowerShell window:
 
 ```powershell
 cd frontend
@@ -89,13 +98,17 @@ Set the following environment variables:
 | `JWT_SECRET` | Secret used to sign access tokens |
 | `JWT_EXPIRE_MINUTES` | Token lifetime in minutes; defaults to `1440` |
 
-### Frontend
+### Frontend on Vercel
 
-Set `BACKEND_URL` to the backend's public HTTPS URL, for example:
+1. Push this repository to GitHub and import it in [Vercel](https://vercel.com/new).
+2. In the project setup, set **Root Directory** to `frontend`.
+3. Use the **Other** framework preset. Leave the build command blank and the output directory as `.` (the static files are already ready to serve).
+4. Before deploying, set `window.BRIEFLY_API_URL` in `frontend/config.js` to the public HTTPS URL of your FastAPI backend. The current value points to the existing Render demo API. Commit and push this setting so Vercel redeploys.
+5. Deploy. Vercel serves `index.html` and the adjacent CSS and JavaScript files; no build step or frontend secrets are needed.
 
-```text
-BACKEND_URL=https://briefly-s3el.onrender.com
-```
+After the first deployment, copy the Vercel site URL and replace `allow_origins=["*"]` in `backend/main.py` with that exact origin (for example, `https://your-project.vercel.app`). Add any Vercel preview or custom domain origins you use. Redeploy the backend after changing CORS. The browser calls the backend directly, so CORS must allow the Vercel origin.
+
+The frontend stores its access token in browser local storage, matching the previous browser-persistent session behavior. Keep database, Groq, and JWT credentials only on the backend; they do not belong in `config.js` or Vercel frontend settings.
 
 ## Demo safety
 

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f5">
+  <meta name="description" content="Your interests. Your news. Without the noise.">
+  <title>Briefly — Your daily brief</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Briefly home"><span class="brand-mark">b.</span> briefly</a>
+    <div id="header-actions"></div>
+  </header>
+  <main id="app" class="app-shell" aria-live="polite">
+    <div class="loading-state"><span class="spinner"></span><p>Getting your brief ready…</p></div>
+  </main>
+  <footer>Briefly <span>·</span> Personalised news, simplified.</footer>
+  <div id="toast" class="toast" role="status"></div>
+</body>
+</html>
