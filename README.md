@@ -4,6 +4,8 @@ Briefly is a personalized news aggregator. Create an account, choose the news to
 
 ## Live demo
 
+- **Full Deployed Project Link: [https://briefly-frontend-pi.vercel.app/]**
+
 - **Backend API:** [https://briefly-s3el.onrender.com/](https://briefly-s3el.onrender.com/)
 
 The backend also provides interactive API documentation at `/docs` and a health endpoint at `/health`.
